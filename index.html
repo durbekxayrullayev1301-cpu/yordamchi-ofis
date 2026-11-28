@@ -393,7 +393,8 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   const host = $("scene");
   if (!window.THREE) { host.textContent = "3D kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang."; return; }
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+  const MOBILE = Math.min(screen.width, screen.height) < 700 || /Android|iPhone|iPad/i.test(navigator.userAgent);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.75 : 2.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.78;
   host.appendChild(renderer.domElement);
@@ -413,7 +414,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xa4b0c8, 0.18));
   const sun = new THREE.DirectionalLight(0xfffaf2, 1.15);
-  sun.position.set(7, 18, 11); sun.castShadow = true; const SM = Math.min(4096, renderer.capabilities.maxTextureSize, (window.innerWidth < 700 ? 2048 : 4096)); sun.shadow.mapSize.set(SM, SM);
+  sun.position.set(7, 18, 11); sun.castShadow = true; const SM = Math.min(4096, renderer.capabilities.maxTextureSize, (MOBILE ? 1024 : 4096)); sun.shadow.mapSize.set(SM, SM);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3; scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.25); fill.position.set(-10, 8, -4); scene.add(fill);
@@ -639,7 +640,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     SEATS.push({ p: [x, z], f, pose: "sit", y: 0.6, a });
   }
   // agenda screen
-  const [agC, agTex] = canvasTex(1280, 700);
+  const [agC, agTex] = canvasTex(1280, 700); agTex.generateMipmaps = false; agTex.minFilter = THREE.LinearFilter;
   add(RB(3.9, 2.15, 0.08, 0.04), mat.dark, CX, 1.95, -5.8);
   const agFace = new THREE.Mesh(new THREE.PlaneGeometry(3.78, 2.03), new THREE.MeshBasicMaterial({ map: agTex, toneMapped: false })); agFace.position.set(CX, 1.95, -5.755); scene.add(agFace);
   let agendaStep = -1;
@@ -802,7 +803,8 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     ];
     steps.forEach(([ms, fn]) => setTimeout(fn, ms));
   }
-  $("cmdForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cmdInput").value.trim(); if (!v) return; $("cmdInput").value = ""; orchestrate(v); });
+  $("cmdForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cmdInput").value.trim(); if (!v) return; $("cmdInput").value = ""; orchestrate(v);
+    if (tg && tg.showAlert) { try { tg.showAlert("Bu ofis hozircha namuna: vazifa faqat ko'rsatib beriladi. Haqiqiy vazifani bot chatiga yozing, natija o'sha yerga keladi."); } catch (er) {} } });
 
   /* ---------- views ---------- */
   const app = $("app");
@@ -906,9 +908,9 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     });
 
     // props
-    codeT += dt; if (codeT > 0.6) { codeT = 0; drawCode(t * 2); }
+    codeT += dt; if (codeT > (MOBILE ? 1.2 : 0.6)) { codeT = 0; drawCode(t * 2); }
     if (wbProgress < 1) { wbProgress = Math.min(1, wbProgress + dt / 6); drawWB(); }
-    agT += dt; if (agT > 0.1) { agT = 0; drawAgenda(t); }
+    agT += dt; if (agT > (MOBILE ? 0.5 : 0.2)) { agT = 0; drawAgenda(t); }
     if (!reduce) {
       wheel.rotation.z = t * 0.4;
       holoRings[0].rotation.z = t * 0.8; holoRings[1].rotation.z = -t * 1.2; holoCore.rotation.y = t * 1.5; holoCore.position.y = 1.15 + Math.sin(t * 2) * 0.04;
