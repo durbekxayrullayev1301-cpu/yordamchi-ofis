@@ -84,6 +84,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .say { position: absolute; transform: translate(-50%, -100%); max-width: 200px; white-space: normal; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; box-shadow: 0 8px 22px rgba(20,40,90,.12); display: flex; gap: 6px; align-items: center; }
 .say .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--blue-soft); border-top-color: var(--blue); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.stage.nolabels .tag { display: none !important; }
+.ltog { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-weight: 600; font-size: 12px; color: var(--muted); cursor: pointer; }
+.ltog[aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); }
 
 /* kanban view */
 #kanbanView { position: absolute; inset: 0; z-index: 4; background: var(--bg); padding: 64px 12px 12px; overflow: auto; }
@@ -141,6 +144,12 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   .tabs { top: 64px; }
   .mode { top: 104px; display: none; }
   .tag small { display: none; }
+  .tag { padding: 3px 7px 3px 6px; gap: 5px; border-radius: 8px; }
+  .tag b { font-size: 10px; }
+  .tag .d { width: 6px; height: 6px; margin-top: 4px; }
+  .atag { font-size: 9px; padding: 1px 6px; }
+  .say { font-size: 10.5px; max-width: 150px; padding: 4px 7px; }
+  .ltog { top: 64px; right: 8px; padding: 5px 9px; font-size: 11px; }
   .cmd kbd { display: none; }
 }
 
@@ -196,6 +205,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       <kbd>Enter</kbd>
       <button type="submit">Yuborish</button>
     </form>
+    <button class="ltog" id="ltog" type="button" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Yozuvlar</button>
     <div class="mode">Namuna rejim: Telegram botga ulanganda haqiqiy vazifalar ko'rinadi</div>
     <div id="kanbanView" hidden><div class="board" id="board"></div></div>
   </main>
@@ -812,6 +822,12 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   let focus = null;
   function focusAgent(id) { focus = { id, t: 0 }; showView("office"); }
 
+  // station labels: on by default on wide screens, off on phones
+  const stageEl = document.querySelector(".stage"), ltog = $("ltog");
+  function setLabels(on) { stageEl.classList.toggle("nolabels", !on); ltog.setAttribute("aria-pressed", on ? "true" : "false"); }
+  setLabels(window.innerWidth >= 700);
+  ltog.onclick = () => setLabels(stageEl.classList.contains("nolabels"));
+
   /* ---------- launch ---------- */
   let entered = false;
   function enter(view) {
@@ -834,7 +850,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     camera.lookAt(controls.target); camera.updateMatrixWorld();
     const c0 = controls.target.clone().applyMatrix4(camera.matrixWorldInverse); let hw = 0, hh = 0;
     [-9.4, 12.1].forEach((x) => [0, 3.4].forEach((y) => [-6.2, 6.5].forEach((z) => { const v = tmpV.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); hw = Math.max(hw, Math.abs(v.x - c0.x)); hh = Math.max(hh, Math.abs(v.y - c0.y)); })));
-    const size = Math.max(hh, hw / aspect) * (aspect < 0.8 ? 0.78 : 0.86);
+    const size = Math.max(hh, hw / aspect) * (aspect < 0.8 ? 0.64 : aspect < 1.2 ? 0.74 : 0.86);
     camera.left = -size * aspect; camera.right = size * aspect; camera.top = size; camera.bottom = -size;
     camera.updateProjectionMatrix();
   }
