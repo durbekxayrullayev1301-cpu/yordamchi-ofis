@@ -85,7 +85,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .say .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--blue-soft); border-top-color: var(--blue); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .stage.nolabels .tag { display: none !important; }
-.ltog { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-weight: 600; font-size: 12px; color: var(--muted); cursor: pointer; }
+.ltog { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-weight: 600; font-size: 12px; color: var(--muted); cursor: pointer; }
 .ltog[aria-pressed="true"] { color: var(--blue); background: var(--blue-soft); }
 
 /* kanban view */
@@ -149,7 +149,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   .tag .d { width: 6px; height: 6px; margin-top: 4px; }
   .atag { font-size: 9px; padding: 1px 6px; }
   .say { font-size: 10.5px; max-width: 150px; padding: 4px 7px; }
-  .ltog { top: 64px; right: 8px; padding: 5px 9px; font-size: 11px; }
+  .ltog { top: 64px; bottom: auto; right: 8px; padding: 5px 9px; font-size: 11px; }
   .cmd kbd { display: none; }
 }
 
@@ -405,7 +405,11 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   let AZ = PORTRAIT() ? 1.2 : 0.6;
   camera.position.set(Math.sin(AZ) * 48, 34, Math.cos(AZ) * 48);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = true;
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = true; controls.screenSpacePanning = true;
+  // one finger / left mouse drags the office around; two fingers zoom and turn it; right mouse turns
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+  controls.panSpeed = 1.1;
   controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.15; controls.minZoom = 0.7; controls.maxZoom = 4;
   controls.minAzimuthAngle = -0.3; controls.maxAzimuthAngle = 1.6;
   const TARGET0 = new THREE.Vector3(1.4, 0.9, -0.6);
@@ -819,7 +823,8 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     if (s && s !== "kanban") app.classList.add("sheet-" + s);
   });
 
-  let focus = null;
+  let focus = null, resetT = 0;
+  renderer.domElement.addEventListener("dblclick", () => { focus = null; resetT = 0.8; });
   function focusAgent(id) { focus = { id, t: 0 }; showView("office"); }
 
   // station labels: on by default on wide screens, off on phones
@@ -928,6 +933,9 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       const a = AZ + Math.sin(t * 0.15) * 0.3; camera.position.set(Math.sin(a) * 48, 34, Math.cos(a) * 48);
     }
     controls.update();
+    { const tg = controls.target, cx = Math.min(11, Math.max(-8.5, tg.x)), cy = Math.min(3, Math.max(0, tg.y)), cz = Math.min(5.5, Math.max(-5.5, tg.z));
+      if (cx !== tg.x || cy !== tg.y || cz !== tg.z) { const d = tmpV.set(cx - tg.x, cy - tg.y, cz - tg.z); tg.add(d); camera.position.add(d); } }
+    if (resetT > 0) { resetT -= dt; const k = Math.min(1, dt * 5); controls.target.lerp(TARGET0, k); camera.zoom += (1 - camera.zoom) * k; camera.updateProjectionMatrix(); }
     renderer.render(scene, camera);
 
     // overlays
