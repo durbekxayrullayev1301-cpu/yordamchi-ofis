@@ -406,10 +406,6 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   camera.position.set(Math.sin(AZ) * 48, 34, Math.cos(AZ) * 48);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = true; controls.screenSpacePanning = true;
-  // one finger / left mouse drags the office around; two fingers zoom and turn it; right mouse turns
-  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
-  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-  controls.panSpeed = 1.1;
   controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.15; controls.minZoom = 0.7; controls.maxZoom = 4;
   controls.minAzimuthAngle = -0.3; controls.maxAzimuthAngle = 1.6;
   const TARGET0 = new THREE.Vector3(1.4, 0.9, -0.6);
