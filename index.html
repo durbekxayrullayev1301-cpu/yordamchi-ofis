@@ -188,7 +188,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       <button class="on" data-view="office"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6v10H3z"/></svg>Ofis</button>
       <button data-view="kanban"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Kanban devori</button>
     </nav>
-    <div class="sec"><span>Jamoa</span><span id="onlineCount">6 ta</span></div>
+    <div class="sec"><span>Jamoa</span><span id="onlineCount">7 ta</span></div>
     <div class="agents" id="agentList"></div>
     <div class="core">
       <div class="face" style="background:var(--c-blue)"><i></i></div>
@@ -234,7 +234,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       <div class="row2"><span>Faol vazifa</span><b id="oTask">Yo'q</b></div>
       <div class="row2"><span>Vazifalar</span><b id="oCount">0</b></div>
       <div class="row2"><span>Bajarilgan</span><b id="oDone">0</b></div>
-      <div class="row2"><span>Faol agentlar</span><b id="oAgents">6/6</b></div>
+      <div class="row2"><span>Faol agentlar</span><b id="oAgents">7/7</b></div>
       <div class="prog"><i id="oProg" style="width:0%"></i></div>
     </div>
   </section>
@@ -290,6 +290,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     { id: "purple", name: "Vazifachi", role: "Vazifalar oqimi", color: "#8a4dff", hex: 0x8a4dff },
     { id: "yellow", name: "Tekshiruvchi", role: "Sifat nazorati", color: "#f5b82e", hex: 0xf5b82e },
     { id: "red", name: "Kuzatuvchi", role: "Monitoring va ogohlantirish", color: "#ef4444", hex: 0xef4444 },
+    { id: "teal", name: "Nusukchi", role: "Nusuk ishchisi · bron, QR, guruh", color: "#14b8a6", hex: 0x14b8a6, real: true },
   ];
   const STATE_UZ = { idle: "Kutmoqda", research: "Izlanmoqda", active: "Faol", error: "Xato", offline: "Oflayn", success: "Bajarildi" };
   const STATE_COLOR = { idle: "#9aa4ba", research: "#2f6bff", active: "#20b26b", error: "#e5484d", offline: "#c3c9d6", success: "#20b26b" };
@@ -515,6 +516,15 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     return g;
   }
   officeChair(-2.6, 2.55, Math.PI);
+  // Nusukchi's desk: laptop + phone stand
+  const desk2 = grp(1.6, 0.0);
+  add(RB(1.8, 0.08, 1.0, 0.03), mat.white, 0, 0.78, 0, desk2);
+  [-0.8, 0.8].forEach((x) => add(RB(0.06, 0.74, 0.9, 0.02), mat.metal, x, 0.38, 0, desk2));
+  add(RB(0.62, 0.03, 0.42, 0.01), mat.dark, 0, 0.84, 0.05, desk2);
+  const lap = add(RB(0.62, 0.4, 0.02, 0.01), mat.dark, 0, 1.05, -0.17, desk2); lap.rotation.x = -0.25;
+  const lapScr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), screenM); lapScr.position.set(0, 0, 0.012); lap.add(lapScr);
+  [-0.6, -0.45].forEach((x) => { const ph = add(RB(0.1, 0.19, 0.012, 0.01), mat.dark, x, 0.93, -0.25, desk2); ph.rotation.x = -0.3; add(B(0.08, 0.15, 0.002), new THREE.MeshBasicMaterial({ color: 0x14b8a6, toneMapped: false }), x, 0.93, -0.243, desk2).rotation.x = -0.3; });
+  officeChair(1.6, 0.9, Math.PI);
 
   // ---- Vault ----
   const vault = grp(-7.6, -4.7);
@@ -711,6 +721,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     lounge: { p: [-7.65, 3.4], f: Math.PI / 2, pose: "sit", y: 0.5 },
     hub: st(-0.4, -1.5, -1.4, -1.5, "stand"),
     screen: st(6.9, -4.6, 7.9, -5.8, "stand"),
+    nusuk: { p: [1.6, 0.9], f: Math.PI, pose: "sit", y: 0.6 },
   };
   SEATS.forEach((s, i) => { ST["c" + i] = s; });
   const ROUTES = {
@@ -720,8 +731,9 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     purple: ["kanban", "design", "kanban", "deskSide"],
     yellow: ["c3", "kanban2", "screen", "gate"],
     red: ["lounge", "gateIn", "c6", "lounge"],
+    teal: ["nusuk", "shelf", "nusuk", "hub"],
   };
-  const DEFAULT_STATE = { blue: "active", orange: "active", green: "research", purple: "active", yellow: "idle", red: "idle" };
+  const DEFAULT_STATE = { blue: "active", orange: "active", green: "research", purple: "active", yellow: "idle", red: "idle", teal: "active" };
 
   // walking: through the door gap, and around the council table
   const D0 = new THREE.Vector3(3.2, 0, -0.7), D1 = new THREE.Vector3(4.7, 0, -0.7);
@@ -759,6 +771,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   const labels = $("labels");
   const TAGS = [
     { t: "Ish stoli 01", s: "Faol: hisoblash", c: "#2f6bff", p: [-2.6, 2.1, 1.0] },
+    { t: "Nusuk stoli", s: "Bron, QR, guruhlash", c: "#14b8a6", p: [1.6, 1.8, -0.2] },
     { t: "Xotira ombori", s: "Maxfiy saqlash", c: "#20b26b", p: [-7.6, 2.75, -4.7] },
     { t: "Bilimlar javoni", s: "Ko'nikmalar", c: "#20b26b", p: [-5.4, 2.85, -5.5] },
     { t: "Doska", s: "Reja va arxitektura", c: "#ff8a2b", p: [-3.4, 2.75, -4.3] },
@@ -788,7 +801,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     running = task; $("oTask").textContent = goal.slice(0, 22) + (goal.length > 22 ? "..." : "");
     log("blue", "Vazifa qabul qilindi: " + goal);
     setState("blue", "active"); say("blue", "Vazifa qabul qilindi", 4);
-    const SEATMAP = { blue: "c0", orange: "c1", green: "c2", purple: "c3", yellow: "c5", red: "c6" };
+    const SEATMAP = { blue: "c0", orange: "c1", green: "c2", purple: "c3", yellow: "c5", red: "c6", teal: "c4" };
     const steps = [
       [900, () => { AGENTS.forEach((a) => sendTo(a.id, SEATMAP[a.id], () => setState(a.id, "idle"))); agendaStep = 0; log("blue", "Jamoani majlis zaliga chaqirdi"); say("blue", "Majlisga yig'ilamiz", 5); }],
       [8500, () => { agendaStep = 1; setState("blue", "active"); say("blue", "Vazifalarni taqsimlayman", 4); log("blue", "Majlis: maqsad aniqlandi, vazifalar taqsimlanmoqda"); }],
@@ -798,7 +811,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       [19000, () => { task.col = "doing"; task.who = "purple"; saveTasks(); renderBoard(); sendTo("purple", "kanban", () => { setState("purple", "active"); say("purple", "Vazifani bo'ldim", 5); }); log("purple", "Vazifani 3 ta qismga bo'ldi, jarayonga o'tkazdi"); }],
       [24000, () => { task.col = "review"; task.who = "yellow"; saveTasks(); renderBoard(); sendTo("yellow", "kanban2", () => { setState("yellow", "active"); say("yellow", "Tekshiryapman", 5); }); log("yellow", "Natijani tekshiruvga oldi"); }],
       [27000, () => { sendTo("red", "gateIn", () => { setState("red", "active"); say("red", "Ruxsat talab qilinmadi", 4); }); log("red", "Xavfsizlik darvozasi: tashqi amal yo'q, ruxsat kerak emas"); }],
-      [32000, () => { task.col = "done"; saveTasks(); renderBoard(); agendaStep = 4; ["blue", "orange", "purple", "yellow", "green", "red"].forEach((id) => setState(id, "success")); say("blue", "Tayyor! Natija kanbanda", 6); log("blue", "Vazifa bajarildi: " + goal); }],
+      [32000, () => { task.col = "done"; saveTasks(); renderBoard(); agendaStep = 4; AGENTS.forEach((a) => setState(a.id, "success")); say("blue", "Tayyor! Natija kanbanda", 6); log("blue", "Vazifa bajarildi: " + goal); }],
       [38000, () => { AGENTS.forEach((a) => setState(a.id, DEFAULT_STATE[a.id])); running = null; agendaStep = -1; $("oTask").textContent = "Yo'q"; }],
     ];
     steps.forEach(([ms, fn]) => setTimeout(fn, ms));
@@ -967,7 +980,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   renderBoard();
   camera.zoom = 1; camera.updateProjectionMatrix();
   // ambient activity in the log
-  const AMBIENT = [["green", "Xotira omboridan 3 ta eslatma o'qidi"], ["purple", "Kanban sinxronlandi"], ["red", "Tizim holati: hammasi joyida"], ["orange", "Doskadagi rejani yangiladi"], ["yellow", "Oxirgi natijani tekshirdi"], ["blue", "Telegram buyruqlarini kutmoqda"]];
+  const AMBIENT = [["green", "Xotira omboridan 3 ta eslatma o'qidi"], ["purple", "Kanban sinxronlandi"], ["red", "Tizim holati: hammasi joyida"], ["orange", "Doskadagi rejani yangiladi"], ["yellow", "Oxirgi natijani tekshirdi"], ["blue", "Telegram buyruqlarini kutmoqda"], ["teal", "Nusuk: bronlar ro'yxatini tekshirdi"]];
   let ambI = 0;
   setInterval(() => { if (entered && !running) { const [id, txt] = AMBIENT[ambI++ % AMBIENT.length]; log(id, txt); } }, 6000);
   tick();
