@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<title>Yordamchi Ofis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: spatial agent office. Desktop = left rail (agents) | 3D diorama with command bar | right rail (team + system), terminal strip at the bottom. Phone = diorama + bottom tabs opening sheets. Deliberate single light look. */
+:root {
+  --bg: #eef2f9;
+  --glass: rgba(255,255,255,.78);
+  --solid: #ffffff;
+  --line: #dde4f0;
+  --ink: #0f1830;
+  --muted: #66728c;
+  --blue: #2f6bff;
+  --blue-soft: #e6eeff;
+  --c-blue: #2f6bff; --c-orange: #ff8a2b; --c-green: #3cc46a; --c-purple: #8a4dff; --c-yellow: #f5b82e; --c-red: #ef4444;
+  --ok: #20b26b; --warn: #f59e0b; --bad: #e5484d;
+  --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.app { position: fixed; inset: 0; display: grid; grid-template-columns: 232px 1fr 300px; grid-template-rows: 1fr 188px; gap: 10px; padding: calc(10px + env(safe-area-inset-top,0px)) max(10px, env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px, env(safe-area-inset-left,0px)); }
+.panel { background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 18px; min-width: 0; min-height: 0; }
+
+/* left rail */
+.rail { grid-row: 1 / 3; display: flex; flex-direction: column; padding: 14px; gap: 14px; overflow: auto; }
+.brand { display: flex; gap: 10px; align-items: center; }
+.brand .mk { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(145deg, #3d7bff, #1d4fd8); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(47,107,255,.35); flex: none; }
+.brand b { font: 800 16px var(--display); letter-spacing: .04em; display: block; }
+.brand small { color: var(--muted); font-size: 11px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; font-weight: 600; font-size: 13.5px; color: var(--muted); }
+.nav button:hover { background: rgba(47,107,255,.06); color: var(--ink); }
+.nav button.on { background: var(--blue-soft); color: var(--blue); }
+.nav button:focus-visible { outline: 2px solid var(--blue); }
+.sec { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+.agents { display: flex; flex-direction: column; gap: 4px; }
+.arow { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; border: 0; background: none; text-align: left; width: 100%; }
+.arow:hover { background: rgba(15,24,48,.04); }
+.face { width: 30px; height: 30px; border-radius: 10px; flex: none; display: grid; place-items: center; }
+.face i { width: 20px; height: 12px; border-radius: 6px; background: #0b1020; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.face i::before, .face i::after { content: ""; width: 3px; height: 5px; border-radius: 2px; background: #6fe3ff; }
+.arow .t { min-width: 0; flex: 1; }
+.arow .n { font-weight: 700; font-size: 13px; }
+.arow .r { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.core { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 14px; background: var(--solid); border: 1px solid var(--line); }
+.core b { font-size: 13px; display: block; }
+.core small { font-size: 11.5px; color: var(--muted); }
+
+/* stage */
+.stage { position: relative; overflow: hidden; padding: 0; }
+#scene { position: absolute; inset: 0; }
+#scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.cmd { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); display: flex; gap: 8px; align-items: center; background: var(--solid); border: 1px solid var(--line); border-radius: 14px; padding: 6px 6px 6px 12px; box-shadow: 0 8px 30px rgba(20,40,90,.08); z-index: 3; }
+.cmd input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: 500 14px var(--body); color: var(--ink); padding: 6px 0; }
+.cmd kbd { font: 600 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.cmd button { border: 0; background: var(--blue); color: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.mode { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 3; font-size: 11.5px; color: var(--muted); background: rgba(255,255,255,.7); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.tabs { position: absolute; left: 12px; top: 12px; z-index: 3; display: flex; gap: 4px; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.tabs button { border: 0; background: none; padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.tabs button.on { background: var(--blue-soft); color: var(--blue); }
+#labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.tag { position: absolute; transform: translate(-50%, -100%); background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px 5px 8px; display: flex; gap: 7px; align-items: flex-start; box-shadow: 0 6px 18px rgba(20,40,90,.08); white-space: nowrap; }
+.tag .d { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex: none; }
+.tag b { font-size: 11.5px; display: block; }
+.tag small { font-size: 10.5px; color: var(--muted); display: block; }
+.atag { position: absolute; transform: translate(-50%, -100%); font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; color: #fff; white-space: nowrap; }
+.say { position: absolute; transform: translate(-50%, -100%); max-width: 200px; white-space: normal; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; box-shadow: 0 8px 22px rgba(20,40,90,.12); display: flex; gap: 6px; align-items: center; }
+.say .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--blue-soft); border-top-color: var(--blue); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* kanban view */
+#kanbanView { position: absolute; inset: 0; z-index: 4; background: var(--bg); padding: 64px 12px 12px; overflow: auto; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 10px; min-width: 840px; }
+.col { background: var(--solid); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 200px; }
+.col h5 { margin: 0; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+.col h5 span { font-size: 11px; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 1px 8px; }
+.card { border-radius: 10px; padding: 9px 10px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.card b { font-size: 12.5px; }
+.card .m { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+.chipa { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #fff; }
+
+/* right rail */
+.side { display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow: auto; }
+.team { display: flex; flex-direction: column; gap: 6px; }
+.trow { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.trow .bar { grid-column: 2 / 4; height: 4px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.trow .bar i { display: block; height: 100%; border-radius: 4px; transition: width .8s; }
+.trow em { font-style: normal; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.sys { display: flex; flex-direction: column; gap: 6px; }
+.srow { display: flex; justify-content: space-between; font-size: 12.5px; }
+.srow span:last-child { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st { background: var(--solid); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.st canvas { width: 44px; height: 24px; }
+
+/* bottom */
+.bottom { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 300px; gap: 10px; min-height: 0; }
+.term { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.term .hd { display: flex; gap: 14px; padding: 9px 14px 0; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.term .hd .on { color: var(--blue); border-bottom: 2px solid var(--blue); padding-bottom: 6px; }
+#log { flex: 1; overflow: auto; padding: 8px 14px 10px; font: 12px/1.7 var(--mono); }
+#log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#log .tm { color: #9aa4ba; margin-right: 10px; }
+#log .ag { font-weight: 600; margin-right: 10px; }
+.orch { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.orch .row2 { display: grid; grid-template-columns: 1fr auto; font-size: 12.5px; }
+.orch .row2 b { font-variant-numeric: tabular-nums; }
+.prog { height: 6px; border-radius: 6px; background: var(--bg); overflow: hidden; margin-top: 4px; }
+.prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--c-green), var(--blue)); border-radius: 6px; transition: width .8s; }
+h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content: space-between; align-items: center; }
+
+/* phone */
+.mtabs { display: none; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; padding: env(safe-area-inset-top,0px) 0 0 0; gap: 0; }
+  .rail, .side, .bottom { display: none; }
+  .stage { border-radius: 0; border: 0; }
+  .app.sheet-rail .rail, .app.sheet-side .side, .app.sheet-log .bottom { display: flex; position: fixed; left: max(8px, env(safe-area-inset-left,0px)); right: max(8px, env(safe-area-inset-right,0px)); bottom: calc(66px + env(safe-area-inset-bottom,0px)); max-height: 58vh; z-index: 20; box-shadow: 0 -10px 40px rgba(20,40,90,.18); background: var(--solid); }
+  .app.sheet-log .bottom { flex-direction: column; grid-template-columns: none; height: 58vh; }
+  .app.sheet-log .bottom .panel { flex: 1; }
+  .mtabs { display: flex; gap: 4px; justify-content: space-around; background: var(--solid); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)); }
+  .mtabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted); padding: 4px 10px; border-radius: 10px; cursor: pointer; }
+  .mtabs button.on { color: var(--blue); background: var(--blue-soft); }
+  .tabs { top: 64px; }
+  .mode { top: 104px; display: none; }
+  .tag small { display: none; }
+  .cmd kbd { display: none; }
+}
+
+/* launch */
+#launch { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: radial-gradient(90% 60% at 80% 0%, #dbe6ff 0%, #eef2f9 55%, #f6f8fc 100%); transition: opacity .6s, transform .6s; }
+#launch.gone { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.lw { max-width: 480px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) calc(26px + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px)); display: flex; flex-direction: column; gap: 16px; }
+.lw .brand b { font-size: 20px; }
+.lhero { background: var(--solid); border: 1px solid var(--line); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 50px rgba(20,40,90,.08); }
+.lhero h1 { margin: 0; font: 800 clamp(28px, 8.4vw, 38px)/1.08 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.lhero h1 em { font-style: normal; color: var(--blue); }
+.lhero p { margin: 0; color: var(--muted); font-size: 15px; }
+.lpill { align-self: flex-start; display: flex; gap: 7px; align-items: center; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+.lpill i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.lbtn { border: 0; border-radius: 16px; padding: 16px; font: 800 16px var(--display); cursor: pointer; width: 100%; }
+.lbtn.p { background: var(--blue); color: #fff; box-shadow: 0 10px 24px rgba(47,107,255,.35); }
+.lbtn.g { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+.lrob { display: flex; justify-content: center; gap: 10px; }
+.lrob .face { width: 42px; height: 42px; border-radius: 14px; }
+.lrob .face i { width: 28px; height: 16px; }
+.lsteps { background: var(--solid); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.lsteps h2 { margin: 0; font: 700 17px var(--display); }
+.lsteps div { display: flex; gap: 10px; font-size: 14px; color: var(--muted); }
+.lsteps div b { color: var(--ink); }
+.lsteps span.n { flex: none; width: 24px; height: 24px; border-radius: 8px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font: 800 12px var(--display); }
+@media (prefers-reduced-motion: reduce) { .say .spin { animation: none; } #launch { transition: none; } }
+</style>
+
+<div class="app" id="app">
+  <aside class="rail panel">
+    <div class="brand">
+      <div class="mk"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="7" fill="#0b1020"/><rect x="6" y="5" width="3" height="6" rx="1.5" fill="#6fe3ff"/><rect x="13" y="5" width="3" height="6" rx="1.5" fill="#6fe3ff"/></svg></div>
+      <div><b>YORDAMCHI</b><small>Agentlar boshqaruv ofisi</small></div>
+    </div>
+    <nav class="nav">
+      <button class="on" data-view="office"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6v10H3z"/></svg>Ofis</button>
+      <button data-view="kanban"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Kanban devori</button>
+    </nav>
+    <div class="sec"><span>Jamoa</span><span id="onlineCount">6 ta</span></div>
+    <div class="agents" id="agentList"></div>
+    <div class="core">
+      <div class="face" style="background:var(--c-blue)"><i></i></div>
+      <div><b>Yordamchi yadrosi</b><small id="coreText">Namuna rejim</small></div>
+    </div>
+  </aside>
+
+  <main class="stage panel">
+    <div id="scene"></div>
+    <div id="labels"></div>
+    <form class="cmd" id="cmdForm">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#66728c" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="cmdInput" placeholder="Direktorga vazifa bering: haftalik reja tuz..." aria-label="Vazifa" autocomplete="off">
+      <kbd>Enter</kbd>
+      <button type="submit">Yuborish</button>
+    </form>
+    <div class="mode">Namuna rejim: Telegram botga ulanganda haqiqiy vazifalar ko'rinadi</div>
+    <div id="kanbanView" hidden><div class="board" id="board"></div></div>
+  </main>
+
+  <aside class="side panel">
+    <h3 class="ph">Jamoa yuklamasi <span style="font:600 11px var(--body);color:var(--muted)" id="loadTotal"></span></h3>
+    <div class="team" id="team"></div>
+    <h3 class="ph" style="margin-top:6px">Tizim xizmatlari</h3>
+    <div class="sys">
+      <div class="srow"><span>Telegram bot</span><span><i class="sdot" style="background:var(--warn)"></i>Ulanmagan</span></div>
+      <div class="srow"><span>Ruxsat darvozasi</span><span><i class="sdot" style="background:var(--ok)"></i>Faol</span></div>
+      <div class="srow"><span>Xotira ombori</span><span><i class="sdot" style="background:var(--ok)"></i>Sinxron</span></div>
+      <div class="srow"><span>Rejalashtiruvchi</span><span><i class="sdot" style="background:var(--ok)"></i>Sog'lom</span></div>
+    </div>
+    <h3 class="ph" style="margin-top:6px">Agent holatlari</h3>
+    <div class="states" id="states"></div>
+  </aside>
+
+  <section class="bottom">
+    <div class="term panel">
+      <div class="hd"><span class="on">JURNAL</span><span>CHIQISH</span><span>MUAMMOLAR</span></div>
+      <div id="log"></div>
+    </div>
+    <div class="orch panel">
+      <h3 class="ph">Orkestratsiya holati</h3>
+      <div class="row2"><span>Faol vazifa</span><b id="oTask">Yo'q</b></div>
+      <div class="row2"><span>Vazifalar</span><b id="oCount">0</b></div>
+      <div class="row2"><span>Bajarilgan</span><b id="oDone">0</b></div>
+      <div class="row2"><span>Faol agentlar</span><b id="oAgents">6/6</b></div>
+      <div class="prog"><i id="oProg" style="width:0%"></i></div>
+    </div>
+  </section>
+
+  <nav class="mtabs" id="mtabs">
+    <button class="on" data-sheet=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6v10H3z"/></svg>Ofis</button>
+    <button data-sheet="rail"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/></svg>Jamoa</button>
+    <button data-sheet="kanban"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Kanban</button>
+    <button data-sheet="log"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 7 4 4-4 4M11 17h9"/></svg>Jurnal</button>
+    <button data-sheet="side"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Holat</button>
+  </nav>
+</div>
+
+<section id="launch">
+  <div class="lw">
+    <div class="brand">
+      <div class="mk"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect x="1" y="1" width="20" height="14" rx="7" fill="#0b1020"/><rect x="6" y="5" width="3" height="6" rx="1.5" fill="#6fe3ff"/><rect x="13" y="5" width="3" height="6" rx="1.5" fill="#6fe3ff"/></svg></div>
+      <div><b>YORDAMCHI</b><small>Agentlar boshqaruv ofisi</small></div>
+    </div>
+    <div class="lhero">
+      <span class="lpill"><i></i>Direktor ish joyida</span>
+      <h1>Bitta buyruq, <em>butun jamoa</em> ishga tushadi</h1>
+      <p>Direktorga vazifa bering. U rejani doskaga chizadi, vazifalarni kanbanga bo'ladi va jamoani ishga soladi. Hammasini 3D ofisda ko'rasiz.</p>
+      <div class="lrob" id="lrob"></div>
+      <button class="lbtn p" id="enterBtn">Ofisga kirish</button>
+      <button class="lbtn g" id="enterKanban">Kanban devori</button>
+    </div>
+    <div class="lsteps">
+      <h2>Qanday ishlaydi</h2>
+      <div><span class="n">1</span><span><b>Maqsad bering.</b> Masalan: "Shu haftaning kontent rejasini tuz".</span></div>
+      <div><span class="n">2</span><span><b>Direktor bo'lib beradi.</b> Rejachi, tadqiqotchi va boshqalar o'z qismini oladi.</span></div>
+      <div><span class="n">3</span><span><b>Muhim amallar ruxsat bilan.</b> Xavfsizlik darvozasi sizning tasdig'ingizni kutadi.</span></div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  /* ---------- team ---------- */
+  const AGENTS = [
+    { id: "blue", name: "Yordamchi", role: "Direktor · orkestr", color: "#2f6bff", hex: 0x2f6bff, real: true },
+    { id: "orange", name: "Rejachi", role: "Reja va arxitektura", color: "#ff8a2b", hex: 0xff8a2b },
+    { id: "green", name: "Tadqiqotchi", role: "Qidiruv va tahlil", color: "#3cc46a", hex: 0x3cc46a },
+    { id: "purple", name: "Vazifachi", role: "Vazifalar oqimi", color: "#8a4dff", hex: 0x8a4dff },
+    { id: "yellow", name: "Tekshiruvchi", role: "Sifat nazorati", color: "#f5b82e", hex: 0xf5b82e },
+    { id: "red", name: "Kuzatuvchi", role: "Monitoring va ogohlantirish", color: "#ef4444", hex: 0xef4444 },
+  ];
+  const STATE_UZ = { idle: "Kutmoqda", research: "Izlanmoqda", active: "Faol", error: "Xato", offline: "Oflayn", success: "Bajarildi" };
+  const STATE_COLOR = { idle: "#9aa4ba", research: "#2f6bff", active: "#20b26b", error: "#e5484d", offline: "#c3c9d6", success: "#20b26b" };
+
+  /* ---------- eyes (shared by 3D faces and UI) ---------- */
+  function drawEyes(ctx, w, h, state, blink) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b1020";
+    const r = h / 2; ctx.beginPath(); ctx.moveTo(r, 0); ctx.arcTo(w, 0, w, h, r); ctx.arcTo(w, h, 0, h, r); ctx.arcTo(0, h, 0, 0, r); ctx.arcTo(0, 0, w, 0, r); ctx.fill();
+    const col = state === "error" ? "#ff5a64" : state === "offline" ? "#5b6478" : "#6fe3ff";
+    ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineWidth = h * 0.11;
+    ctx.shadowColor = col; ctx.shadowBlur = state === "offline" ? 0 : h * 0.25;
+    [w * 0.33, w * 0.67].forEach((x) => {
+      const y = h / 2, ew = h * 0.17, eh = h * 0.42;
+      if (blink && state !== "error") { ctx.beginPath(); ctx.moveTo(x - ew, y); ctx.lineTo(x + ew, y); ctx.stroke(); return; }
+      if (state === "idle" || state === "active") { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - ew / 1.3, y - eh / 2, ew * 1.5, eh, ew) : ctx.rect(x - ew / 1.3, y - eh / 2, ew * 1.5, eh); ctx.fill(); }
+      else if (state === "research") { [-1, 0, 1].forEach((k) => { ctx.beginPath(); ctx.moveTo(x - ew, y + k * eh * 0.33); ctx.lineTo(x + ew, y + k * eh * 0.33); ctx.stroke(); }); }
+      else if (state === "error") { ctx.beginPath(); ctx.moveTo(x - ew, y - ew); ctx.lineTo(x + ew, y + ew); ctx.moveTo(x + ew, y - ew); ctx.lineTo(x - ew, y + ew); ctx.stroke(); }
+      else if (state === "offline") { ctx.beginPath(); ctx.moveTo(x - ew, y); ctx.lineTo(x + ew, y); ctx.stroke(); }
+      else if (state === "success") { ctx.beginPath(); ctx.arc(x, y + ew * 0.5, ew, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  // UI lists
+  const agentList = $("agentList"), team = $("team");
+  const ui = {};
+  AGENTS.forEach((a) => {
+    const row = el("button", "arow"); row.type = "button";
+    const f = el("div", "face"); f.style.background = a.color; f.append(el("i"));
+    const t = el("div", "t"); t.append(el("div", "n", a.name), el("div", "r", a.role));
+    const d = el("i", "sdot");
+    row.append(f, t, d); agentList.append(row);
+    row.onclick = () => focusAgent(a.id);
+    const tr = el("div", "trow");
+    const dot = el("i", "sdot"); dot.style.background = a.color;
+    const nm = el("span", null, a.name); const pc = el("em", null, "0%");
+    const bar = el("div", "bar"); const fill = el("i"); fill.style.background = a.color; bar.append(fill);
+    tr.append(dot, nm, pc, bar); team.append(tr);
+    ui[a.id] = { dot: d, role: t.lastChild, pct: pc, fill };
+    const lf = el("div", "face"); lf.style.background = a.color; lf.append(el("i")); $("lrob").append(lf);
+  });
+  const statesEl = $("states");
+  ["idle", "research", "active", "error", "offline", "success"].forEach((s) => {
+    const box = el("div", "st"); const c = document.createElement("canvas"); c.width = 88; c.height = 48;
+    drawEyes(c.getContext("2d"), 88, 48, s, false); box.append(c, el("span", null, STATE_UZ[s])); statesEl.append(box);
+  });
+
+  /* ---------- log ---------- */
+  const logEl = $("log");
+  function log(agentId, text) {
+    const a = AGENTS.find((x) => x.id === agentId);
+    const row = el("div");
+    const now = new Date();
+    row.append(el("span", "tm", now.toTimeString().slice(0, 8)));
+    const ag = el("span", "ag", a ? a.name : "tizim"); ag.style.color = a ? a.color : "#66728c";
+    row.append(ag, document.createTextNode(text));
+    logEl.append(row);
+    while (logEl.children.length > 120) logEl.firstChild.remove();
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ---------- kanban data ---------- */
+  const COLS = [["todo", "Navbatda"], ["doing", "Jarayonda"], ["review", "Tekshiruvda"], ["done", "Tayyor"]];
+  const COL_BG = { todo: "#f3eefe", doing: "#fff4e3", review: "#ffeceb", done: "#e9f8ee" };
+  const SAMPLE = [
+    { t: "Haftalik kontent rejasi", tag: "Reja", who: "orange", col: "doing" },
+    { t: "Raqobatchilar tahlili", tag: "Tadqiqot", who: "green", col: "doing" },
+    { t: "Telegram bot sozlamalari", tag: "Tizim", who: "blue", col: "done" },
+    { t: "Yangi ishchilar ro'yxati", tag: "Jamoa", who: "purple", col: "review" },
+    { t: "Ofis dizayni 2.0", tag: "Dizayn", who: "yellow", col: "done" },
+    { t: "Kunlik hisobot shabloni", tag: "Hujjat", who: "red", col: "todo" },
+    { t: "Mijozlar uchun FAQ", tag: "Kontent", who: "orange", col: "todo" },
+  ];
+  let tasks;
+  try { tasks = JSON.parse(localStorage.getItem("yordamchi-ofis-tasks") || "null"); } catch (e) { tasks = null; }
+  if (!Array.isArray(tasks) || !tasks.length) tasks = SAMPLE.map((x, i) => Object.assign({ id: "s" + i, sample: true }, x));
+  const saveTasks = () => { try { localStorage.setItem("yordamchi-ofis-tasks", JSON.stringify(tasks.slice(-40))); } catch (e) {} };
+
+  function renderBoard() {
+    const b = $("board"); b.textContent = "";
+    COLS.forEach(([k, name]) => {
+      const col = el("div", "col"); const list = tasks.filter((t) => t.col === k);
+      const h = el("h5", null, name); h.append(el("span", null, String(list.length))); col.append(h);
+      list.forEach((t) => {
+        const a = AGENTS.find((x) => x.id === t.who) || AGENTS[0];
+        const c = el("div", "card"); c.style.background = COL_BG[k];
+        c.append(el("b", null, t.t));
+        const m = el("div", "m"); const chip = el("span", "chipa", a.name); chip.style.background = a.color;
+        m.append(el("span", null, t.tag + (t.sample ? " · namuna" : "")), chip); c.append(m); col.append(c);
+      });
+      b.append(col);
+    });
+    const done = tasks.filter((t) => t.col === "done").length;
+    $("oCount").textContent = tasks.length; $("oDone").textContent = done;
+    $("oProg").style.width = Math.round(done / Math.max(1, tasks.length) * 100) + "%";
+    drawKanbanTex();
+  }
+
+  /* ---------- three.js scene ---------- */
+  const host = $("scene");
+  if (!window.THREE) { host.textContent = "3D kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang."; return; }
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
+  host.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+  const CAM_DIR = new THREE.Vector3(1, 0.95, 1.05).normalize();
+  let zoom = 1;
+  camera.position.copy(CAM_DIR).multiplyScalar(60);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = true;
+  controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.15; controls.minZoom = 0.7; controls.maxZoom = 3.2;
+  controls.minAzimuthAngle = -0.2; controls.maxAzimuthAngle = 1.75;
+  controls.target.set(0.3, 0.6, -0.9);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb7c3dc, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+  sun.position.set(8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 });
+  sun.shadow.bias = -0.0005; sun.shadow.radius = 4; scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(-10, 8, -4); scene.add(fill);
+
+  const M = (c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0.02 }, o || {})); m.color.convertSRGBToLinear(); return m; };
+  const mat = {
+    white: M(0xf7f9fd, { roughness: 0.85 }), floor: M(0xe9eef7, { roughness: 0.9 }), base: M(0xc9d3e4),
+    glow: new THREE.MeshBasicMaterial({ color: 0x5aa0ff }), glowSoft: new THREE.MeshBasicMaterial({ color: 0x8cc0ff, transparent: true, opacity: 0.55 }),
+    wood: M(0x6b4a33, { roughness: 0.5 }), metal: M(0xbfc6d2, { metalness: 0.85, roughness: 0.28 }), dark: M(0x2a2f3a, { roughness: 0.4 }),
+    steel: M(0xd5dae3, { metalness: 0.7, roughness: 0.25 }), glass: new THREE.MeshPhysicalMaterial({ color: 0xdff0ff, roughness: 0.05, transparent: true, opacity: 0.35 }),
+    leaf: M(0x3f8f55, { roughness: 0.8 }), pot: M(0xffffff, { roughness: 0.5 }), cushion: M(0xffffff, { roughness: 0.9 }),
+  };
+  const add = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; (parent || scene).add(o); return o; };
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+  // platform
+  add(B(15, 0.5, 13), mat.base, 0, -0.27, 0).castShadow = false;
+  add(B(14.6, 0.06, 12.6), mat.floor, 0, 0, 0).castShadow = false;
+  // walls (back + left), glowing trims
+  add(B(14.6, 3.4, 0.3), mat.white, 0, 1.7, -6.15);
+  add(B(0.3, 3.4, 12.6), mat.white, -7.15, 1.7, 0);
+  add(B(14.6, 0.05, 0.06), mat.glow, 0, 0.06, -5.98, null).castShadow = false;
+  add(B(0.06, 0.05, 12.6), mat.glow, -6.98, 0.06, 0).castShadow = false;
+  add(B(14.6, 0.04, 0.04), mat.glowSoft, 0, 3.42, -6.0).castShadow = false;
+  // wall lettering
+  const wallC = document.createElement("canvas"); wallC.width = 512; wallC.height = 256;
+  { const c = wallC.getContext("2d"); c.fillStyle = "#1a2442"; c.font = "800 92px 'Plus Jakarta Sans', sans-serif"; c.fillText("YORDAMCHI", 10, 110); c.font = "600 30px Inter, sans-serif"; c.fillStyle = "#66728c"; c.fillText("AGENTLAR BOSHQARUV OFISI", 14, 160); }
+  const wallTex = new THREE.CanvasTexture(wallC); wallTex.encoding = THREE.sRGBEncoding;
+  const wallSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: wallTex, transparent: true }));
+  wallSign.position.set(-6.99, 2.3, -2.2); wallSign.rotation.y = Math.PI / 2; scene.add(wallSign);
+
+  // floor network lines (hub to stations)
+  const HUB = new THREE.Vector3(0, 0.04, -0.6);
+  const hub = add(new THREE.CylinderGeometry(0.55, 0.6, 0.08, 40), mat.white, HUB.x, 0.06, HUB.z);
+  add(new THREE.TorusGeometry(0.5, 0.03, 8, 48), mat.glow, HUB.x, 0.11, HUB.z).rotation.x = Math.PI / 2;
+  const lines = [];
+  function floorLine(ax, az, bx, bz) {
+    const mid = (ax + bx) / 2, len = Math.abs(bx - ax);
+    if (len > 0.01) lines.push(add(B(len, 0.02, 0.06), mat.glowSoft, mid, 0.045, az));
+    const midz = (az + bz) / 2, lenz = Math.abs(bz - az);
+    if (lenz > 0.01) lines.push(add(B(0.06, 0.02, lenz), mat.glowSoft, bx, 0.045, midz));
+  }
+
+  // Desk 01
+  const desk = new THREE.Group(); desk.position.set(-1.6, 0, 1.4); scene.add(desk);
+  add(B(3, 0.12, 1.4), mat.wood, 0, 0.82, 0, desk);
+  add(B(0.9, 0.76, 1.3), mat.wood, 1.0, 0.38, 0, desk);
+  add(B(0.08, 0.76, 1.2), mat.wood, -1.42, 0.38, 0, desk);
+  [0.5, 0.25].forEach((y, i) => add(B(0.02, 0.18, 0.5), mat.metal, 1.46, y + 0.06 * i, 0.3 * (i ? -1 : 1), desk));
+  const codeC = document.createElement("canvas"); codeC.width = 256; codeC.height = 160;
+  const codeTex = new THREE.CanvasTexture(codeC); codeTex.encoding = THREE.sRGBEncoding;
+  function drawCode(t) {
+    const c = codeC.getContext("2d"); c.fillStyle = "#0e1424"; c.fillRect(0, 0, 256, 160);
+    const cols = ["#6fe3ff", "#9b8cff", "#7ee08a", "#ffd27a", "#ff8aa0"];
+    for (let i = 0; i < 10; i++) { const off = (i + Math.floor(t)) % 10; c.fillStyle = cols[(i + Math.floor(t)) % 5]; c.fillRect(14 + (off % 3) * 12, 12 + i * 14, 40 + ((i * 37 + Math.floor(t) * 11) % 150), 6); }
+    codeTex.needsUpdate = true;
+  }
+  drawCode(0);
+  const screenM = new THREE.MeshBasicMaterial({ map: codeTex });
+  [-0.55, 0.55].forEach((x) => {
+    add(B(0.06, 0.32, 0.06), mat.dark, x, 1.04, -0.42, desk);
+    const mon = add(B(1.0, 0.62, 0.05), mat.dark, x, 1.42, -0.45, desk); mon.rotation.y = x < 0 ? 0.12 : -0.12;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.54), screenM); scr.position.set(0, 0, 0.03); mon.add(scr);
+  });
+  add(B(0.9, 0.03, 0.3), mat.white, 0, 0.9, 0.1, desk);
+  add(new THREE.CylinderGeometry(0.07, 0.06, 0.14, 16), mat.white, 0.9, 0.95, 0.25, desk);
+  // chair
+  const chair = new THREE.Group(); chair.position.set(-1.6, 0, 2.55); scene.add(chair);
+  add(B(0.7, 0.12, 0.7), mat.white, 0, 0.55, 0, chair);
+  add(B(0.7, 0.8, 0.1), mat.white, 0, 1.0, 0.33, chair);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.45), mat.dark, 0, 0.28, 0, chair);
+  add(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 20), mat.dark, 0, 0.04, 0, chair);
+
+  // Vault
+  const vault = new THREE.Group(); vault.position.set(-5.3, 0, -4.9); scene.add(vault);
+  add(B(1.7, 2.2, 1.5), mat.steel, 0, 1.1, 0, vault);
+  add(B(1.45, 1.9, 0.06), mat.metal, 0, 1.1, 0.77, vault);
+  const wheel = add(new THREE.TorusGeometry(0.3, 0.05, 10, 32), mat.dark, 0, 1.15, 0.84, vault);
+  [0, 1, 2].forEach((i) => { const s = add(B(0.6, 0.04, 0.04), mat.dark, 0, 0, 0, wheel); s.rotation.z = i * Math.PI / 3; });
+  const vaultGlow = add(B(0.04, 1.8, 0.04), mat.glow, 0.74, 1.1, 0.8, vault);
+
+  // Whiteboard
+  const wbG = new THREE.Group(); wbG.position.set(-1.6, 0, -4.6); scene.add(wbG);
+  [-1.45, 1.45].forEach((x) => { add(new THREE.CylinderGeometry(0.035, 0.035, 2.3), mat.metal, x, 1.15, 0, wbG); add(B(0.5, 0.04, 0.08), mat.metal, x, 0.04, 0, wbG); });
+  const wbC = document.createElement("canvas"); wbC.width = 640; wbC.height = 400;
+  const wbTex = new THREE.CanvasTexture(wbC); wbTex.encoding = THREE.sRGBEncoding;
+  const wbBoard = add(B(2.8, 1.6, 0.04), mat.white, 0, 1.5, 0, wbG);
+  const wbFace = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 1.52), new THREE.MeshBasicMaterial({ map: wbTex })); wbFace.position.set(0, 1.5, 0.025); wbG.add(wbFace);
+  let wbTitle = "Jamoa rejasi", wbProgress = 1;
+  function drawWB() {
+    const c = wbC.getContext("2d"); c.fillStyle = "#fbfcff"; c.fillRect(0, 0, 640, 400);
+    c.fillStyle = "#1a2442"; c.font = "italic 600 30px Inter, sans-serif"; c.fillText(wbTitle.slice(0, 32), 26, 48);
+    c.strokeStyle = "#2f6bff"; c.lineWidth = 3; c.fillStyle = "#2f6bff"; c.font = "600 18px Inter, sans-serif";
+    const nodes = [["Maqsad", 40, 90], ["Tadqiqot", 40, 200], ["Reja", 250, 90], ["Vazifalar", 250, 200], ["Tekshiruv", 460, 145], ["Natija", 460, 290]];
+    nodes.forEach(([t, x, y], i) => {
+      if (wbProgress < (i + 1) / nodes.length - 0.01) return;
+      c.strokeRect(x, y, 140, 56); c.fillText(t, x + 16, y + 35);
+      if (i > 0) { const p = nodes[i - 1]; c.beginPath(); c.moveTo(p[1] + 140, p[2] + 28); c.lineTo(x, y + 28); c.stroke(); }
+    });
+    wbTex.needsUpdate = true;
+  }
+  drawWB();
+
+  // Kanban wall (on back wall)
+  const kbC = document.createElement("canvas"); kbC.width = 1024; kbC.height = 512;
+  const kbTex = new THREE.CanvasTexture(kbC); kbTex.encoding = THREE.sRGBEncoding;
+  add(B(4.8, 2.2, 0.08), mat.glass, 3.4, 1.75, -5.92).castShadow = false;
+  const kbFace = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 2.1), new THREE.MeshBasicMaterial({ map: kbTex, transparent: true })); kbFace.position.set(3.4, 1.75, -5.86); scene.add(kbFace);
+  function drawKanbanTex() {
+    const c = kbC.getContext("2d"); c.clearRect(0, 0, 1024, 512);
+    c.fillStyle = "rgba(255,255,255,.75)"; c.fillRect(0, 0, 1024, 512);
+    const colors = { todo: ["#e9e0ff", "#b79cff"], doing: ["#ffe6c2", "#ffb257"], review: ["#ffd9d6", "#ff8a80"], done: ["#d7f3df", "#5ccf83"] };
+    COLS.forEach(([k, name], i) => {
+      const x = 14 + i * 252;
+      c.fillStyle = "#1a2442"; c.font = "700 30px Inter, sans-serif"; c.fillText(name, x + 8, 44);
+      tasks.filter((t) => t.col === k).slice(-5).forEach((t, j) => {
+        const y = 66 + j * 86;
+        c.fillStyle = colors[k][0]; c.fillRect(x, y, 236, 74);
+        c.fillStyle = colors[k][1]; c.fillRect(x, y, 8, 74);
+        c.fillStyle = "#1a2442"; c.font = "600 21px Inter, sans-serif"; c.fillText(t.t.slice(0, 19), x + 18, y + 32);
+        const a = AGENTS.find((q) => q.id === t.who); c.fillStyle = a ? a.color : "#66728c"; c.beginPath(); c.arc(x + 26, y + 54, 8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#66728c"; c.font = "500 17px Inter, sans-serif"; c.fillText(t.tag, x + 42, y + 60);
+      });
+    });
+    kbTex.needsUpdate = true;
+  }
+
+  // Security gate
+  const gate = new THREE.Group(); gate.position.set(4.6, 0, 2.6); scene.add(gate);
+  add(B(0.45, 1.25, 0.45), mat.steel, -1.4, 0.62, 0, gate);
+  const kiosk = add(B(0.36, 0.26, 0.04), new THREE.MeshBasicMaterial({ color: 0x2f6bff }), -1.4, 1.1, 0.24, gate);
+  [-0.4, 0.6].forEach((x) => add(B(0.22, 1.05, 0.9), mat.steel, x, 0.52, 0, gate));
+  const flaps = [];
+  [-0.18, 0.38].forEach((x) => { const f = add(B(0.22, 0.6, 0.04), mat.glass, x, 0.75, 0, gate); f.castShadow = false; flaps.push(f); });
+  const gateLight = add(B(0.04, 0.04, 0.85), mat.glow, 0.1, 1.07, 0, gate);
+  // glass doorway on the right
+  const door = new THREE.Group(); door.position.set(6.6, 0, -3.6); scene.add(door);
+  [-0.8, 0.8].forEach((z) => add(B(0.1, 2.7, 0.1), mat.metal, 0, 1.35, z, door));
+  add(B(0.1, 0.1, 1.7), mat.metal, 0, 2.7, 0, door);
+  add(B(0.04, 2.5, 1.5), mat.glass, 0, 1.3, 0, door).castShadow = false;
+
+  // Lounge
+  const lounge = new THREE.Group(); lounge.position.set(-5.6, 0, 1.4); scene.add(lounge);
+  add(B(1.3, 0.45, 1.2), mat.cushion, 0, 0.32, 0, lounge);
+  add(B(0.25, 0.95, 1.2), mat.cushion, -0.55, 0.6, 0, lounge);
+  [-0.55, 0.55].forEach((z) => add(B(1.3, 0.7, 0.2), mat.cushion, 0, 0.5, z, lounge));
+  add(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 24), mat.white, 1.25, 0.6, 1.0, lounge);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.58), mat.metal, 1.25, 0.3, 1.0, lounge);
+  function plant(x, z, s) {
+    add(new THREE.CylinderGeometry(0.26 * s, 0.2 * s, 0.5 * s, 20), mat.pot, x, 0.25 * s, z);
+    for (let i = 0; i < 7; i++) { const l = add(new THREE.SphereGeometry(0.13 * s, 10, 8), mat.leaf, x + Math.sin(i * 1.7) * 0.2 * s, (0.65 + (i % 3) * 0.18) * s, z + Math.cos(i * 1.7) * 0.2 * s); l.scale.set(1, 1.8, 0.6); l.rotation.set(Math.sin(i) * 0.6, i, Math.cos(i) * 0.6); }
+  }
+  plant(-6.4, 3.4, 1.3); plant(-0.9, 1.6, 0.4); plant(6.3, -5.4, 1.1); plant(-6.4, -2.6, 0.9);
+
+  // network lines
+  floorLine(HUB.x, HUB.z, -5.3, -3.9); floorLine(HUB.x, HUB.z, -1.6, -3.9); floorLine(HUB.x, HUB.z, 3.4, -5.4);
+  floorLine(HUB.x, HUB.z, 4.7, 1.9); floorLine(HUB.x, HUB.z, -1.6, 0.5); floorLine(HUB.x, HUB.z, -4.6, 1.4);
+
+  /* ---------- robots ---------- */
+  const robots = {};
+  function makeRobot(a) {
+    const g = new THREE.Group();
+    const body = new THREE.MeshPhysicalMaterial({ color: a.hex, roughness: 0.38, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.3 }); body.color.convertSRGBToLinear();
+    const hip = new THREE.Group(); hip.position.y = 0.42; g.add(hip);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.26, 10, 24), body); torso.position.y = 0.3; torso.castShadow = true; hip.add(torso);
+    const headP = new THREE.Group(); headP.position.y = 0.72; hip.add(headP);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 32, 24), body); head.scale.set(1.08, 0.95, 1); head.castShadow = true; headP.add(head);
+    const fc = document.createElement("canvas"); fc.width = 128; fc.height = 72;
+    const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.26), new THREE.MeshBasicMaterial({ map: ft, transparent: true }));
+    face.position.set(0, 0.0, 0.325); headP.add(face);
+    const visorBack = new THREE.Mesh(new THREE.SphereGeometry(0.335, 32, 16, -0.75, 1.5, 1.05, 1.0), new THREE.MeshPhysicalMaterial({ color: 0x0b1020, roughness: 0.15, clearcoat: 1 }));
+    visorBack.scale.set(1.08, 0.95, 1); headP.add(visorBack);
+    face.position.z = 0.34;
+    function limb(len, r) { const p = new THREE.Group(); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 12), body); m.position.y = -len / 2 - r * 0.3; m.castShadow = true; p.add(m); return p; }
+    const armL = limb(0.2, 0.07), armR = limb(0.2, 0.07);
+    armL.position.set(-0.29, 0.44, 0); armR.position.set(0.29, 0.44, 0); hip.add(armL, armR);
+    const legL = limb(0.16, 0.085), legR = limb(0.16, 0.085);
+    legL.position.set(-0.12, 0.05, 0); legR.position.set(0.12, 0.05, 0); hip.add(legL, legR);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 40), new THREE.MeshBasicMaterial({ color: a.hex, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+    scene.add(g);
+    return { g, hip, headP, armL, armR, legL, legR, fc, ft, ring, state: "idle", lastDrawn: "", blinkT: Math.random() * 3 };
+  }
+  AGENTS.forEach((a) => { robots[a.id] = makeRobot(a); });
+
+  // stations: position, facing (radians, 0 = +z), pose
+  const ST = {
+    desk: { p: [-1.6, 2.55], f: Math.PI, pose: "sit", y: 0.18 },
+    deskSide: { p: [-0.1, 2.2], f: -Math.PI * 0.75, pose: "stand" },
+    board: { p: [-1.4, -3.55], f: Math.PI, pose: "point" },
+    boardL: { p: [-2.6, -3.7], f: Math.PI * 0.9, pose: "stand" },
+    vault: { p: [-5.0, -3.7], f: Math.PI, pose: "reach" },
+    kanban: { p: [2.6, -4.9], f: Math.PI, pose: "point" },
+    kanban2: { p: [4.5, -4.7], f: Math.PI, pose: "stand" },
+    gate: { p: [3.4, 3.6], f: Math.PI, pose: "stand" },
+    gateIn: { p: [4.7, 1.0], f: 0, pose: "stand" },
+    lounge: { p: [-5.55, 1.4], f: Math.PI / 2, pose: "sit", y: 0.12 },
+    hub: { p: [0.9, -0.6], f: -Math.PI / 2, pose: "stand" },
+    window: { p: [5.8, -2.2], f: Math.PI / 2, pose: "stand" },
+  };
+  const ROUTES = {
+    blue: ["desk"],
+    orange: ["board", "hub", "board", "kanban2"],
+    green: ["vault", "boardL", "vault", "hub"],
+    purple: ["kanban", "hub", "kanban", "deskSide"],
+    yellow: ["kanban2", "gate", "kanban2", "window"],
+    red: ["lounge", "gateIn", "lounge", "window"],
+  };
+  const DEFAULT_STATE = { blue: "active", orange: "active", green: "research", purple: "active", yellow: "idle", red: "idle" };
+  const ag = {};
+  AGENTS.forEach((a) => {
+    const s = ST[ROUTES[a.id][0]];
+    const r = robots[a.id];
+    r.g.position.set(s.p[0], 0, s.p[1]); r.g.rotation.y = s.f;
+    ag[a.id] = { r, route: ROUTES[a.id], i: 0, mode: "dwell", dwell: 4 + Math.random() * 6, target: s, path: [], pose: s.pose, state: DEFAULT_STATE[a.id], say: "", sayT: 0, load: 20 + Math.random() * 50 };
+  });
+
+  function setState(id, s) { ag[id].state = s; }
+  function say(id, text, secs) { ag[id].say = text; ag[id].sayT = secs || 5; }
+  function sendTo(id, stationKey, then) {
+    const A = ag[id]; const s = ST[stationKey];
+    A.path = [new THREE.Vector3(s.p[0], 0, s.p[1])]; A.target = s; A.mode = "walk"; A.pose = "walk"; A.after = then || null; A.forced = true;
+  }
+
+  /* ---------- labels ---------- */
+  const labels = $("labels");
+  const TAGS = [
+    { t: "Ish stoli 01", s: "Faol: hisoblash", c: "#2f6bff", p: [-1.6, 2.1, 1.4] },
+    { t: "Xotira ombori", s: "Maxfiy saqlash", c: "#20b26b", p: [-5.3, 2.7, -4.9] },
+    { t: "Doska", s: "Reja va arxitektura", c: "#ff8a2b", p: [-1.6, 2.7, -4.6] },
+    { t: "Kanban devori", s: "Vazifalar", c: "#f5b82e", p: [3.4, 3.2, -5.9] },
+    { t: "Xavfsizlik darvozasi", s: "Ruxsat nazorati", c: "#20b26b", p: [4.6, 1.6, 2.6] },
+    { t: "Dam olish", s: "Kutish joyi", c: "#8a4dff", p: [-5.6, 1.3, 2.2] },
+  ].map((d) => {
+    const e = el("div", "tag"); const dot = el("i", "d"); dot.style.background = d.c;
+    const t = el("div"); t.append(el("b", null, d.t), el("small", null, d.s)); e.append(dot, t); labels.append(e);
+    return { e, v: new THREE.Vector3(...d.p) };
+  });
+  const aTags = {}, saysEl = {};
+  AGENTS.forEach((a) => {
+    const t = el("div", "atag", a.name); t.style.background = a.color; labels.append(t); aTags[a.id] = t;
+    const s = el("div", "say"); s.hidden = true; labels.append(s); saysEl[a.id] = s;
+  });
+
+  /* ---------- orchestration (demo) ---------- */
+  let running = null;
+  function orchestrate(goal) {
+    if (running) { log(null, "Avvalgi vazifa tugashini kuting"); return; }
+    const task = { id: "t" + Date.now(), t: goal.slice(0, 40), tag: "Yangi", who: "orange", col: "todo" };
+    tasks = tasks.filter((t) => !t.sample || t.col !== "todo"); tasks.push(task); saveTasks(); renderBoard();
+    running = task; $("oTask").textContent = goal.slice(0, 22) + (goal.length > 22 ? "..." : "");
+    log("blue", "Vazifa qabul qilindi: " + goal);
+    setState("blue", "active"); say("blue", "Vazifa qabul qilindi", 4);
+    const steps = [
+      [1500, () => { wbTitle = goal; wbProgress = 0; sendTo("orange", "board", () => { setState("orange", "active"); say("orange", "Reja tuzyapman", 8); }); log("orange", "Doskaga reja chizyapti"); }],
+      [3000, () => { sendTo("green", "vault", () => { setState("green", "research"); say("green", "Manbalarni o'rganyapman", 7); }); log("green", "Xotira omboridan kontekst olmoqda"); }],
+      [9000, () => { task.col = "doing"; task.who = "purple"; saveTasks(); renderBoard(); sendTo("purple", "kanban", () => { setState("purple", "active"); say("purple", "Vazifani bo'ldim", 5); }); log("purple", "Vazifani 3 ta qismga bo'ldi, jarayonga o'tkazdi"); }],
+      [15000, () => { task.col = "review"; task.who = "yellow"; saveTasks(); renderBoard(); sendTo("yellow", "kanban2", () => { setState("yellow", "active"); say("yellow", "Tekshiryapman", 5); }); log("yellow", "Natijani tekshiruvga oldi"); }],
+      [18000, () => { sendTo("red", "gateIn", () => { setState("red", "active"); say("red", "Ruxsat talab qilinmadi", 4); }); log("red", "Xavfsizlik darvozasi: tashqi amal yo'q, ruxsat kerak emas"); }],
+      [22000, () => { task.col = "done"; saveTasks(); renderBoard(); ["blue", "orange", "purple", "yellow", "green", "red"].forEach((id) => setState(id, "success")); say("blue", "Tayyor! Natija kanbanda", 6); log("blue", "Vazifa bajarildi: " + goal); }],
+      [28000, () => { AGENTS.forEach((a) => setState(a.id, DEFAULT_STATE[a.id])); running = null; $("oTask").textContent = "Yo'q"; }],
+    ];
+    steps.forEach(([ms, fn]) => setTimeout(fn, ms));
+  }
+  $("cmdForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("cmdInput").value.trim(); if (!v) return; $("cmdInput").value = ""; orchestrate(v); });
+
+  /* ---------- views ---------- */
+  const app = $("app");
+  function showView(v) {
+    $("kanbanView").hidden = v !== "kanban";
+    document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  }
+  document.querySelectorAll(".nav button").forEach((b) => b.onclick = () => showView(b.dataset.view));
+  document.querySelectorAll("#mtabs button").forEach((b) => b.onclick = () => {
+    const s = b.dataset.sheet;
+    document.querySelectorAll("#mtabs button").forEach((x) => x.classList.toggle("on", x === b));
+    app.classList.remove("sheet-rail", "sheet-side", "sheet-log");
+    showView(s === "kanban" ? "kanban" : "office");
+    if (s && s !== "kanban") app.classList.add("sheet-" + s);
+  });
+
+  let focus = null;
+  function focusAgent(id) { focus = { id, t: 0 }; showView("office"); }
+
+  /* ---------- launch ---------- */
+  let entered = false;
+  function enter(view) {
+    if (entered) return; entered = true;
+    $("launch").classList.add("gone"); setTimeout(() => { $("launch").hidden = true; }, 650);
+    showView(view); resize();
+    log("blue", "Ofis ochildi. Direktor ish joyida.");
+    log(null, "Namuna rejim: Telegram botga ulanmaguncha harakatlar namoyish uchun");
+  }
+  $("enterBtn").onclick = () => enter("office");
+  $("enterKanban").onclick = () => enter("kanban");
+
+  /* ---------- loop ---------- */
+  function resize() {
+    const w = host.clientWidth || 300, h = host.clientHeight || 300;
+    renderer.setSize(w, h, false);
+    const aspect = w / h, size = w < 600 ? 9.5 : 8.2;
+    camera.left = -size * aspect; camera.right = size * aspect; camera.top = size; camera.bottom = -size;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener("resize", resize); new ResizeObserver(resize).observe(host); resize();
+
+  const clock = new THREE.Clock(), tmp = new THREE.Vector3();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let codeT = 0, uiT = 0;
+
+  function tick() {
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+    AGENTS.forEach((a) => {
+      const A = ag[a.id], r = A.r;
+      if (A.mode === "dwell") {
+        A.dwell -= dt;
+        if (A.dwell <= 0 && !A.forced && A.route.length > 1) {
+          A.i = (A.i + 1) % A.route.length; const s = ST[A.route[A.i]];
+          A.path = [new THREE.Vector3(s.p[0], 0, s.p[1])]; A.target = s; A.mode = "walk"; A.pose = "walk";
+        } else if (A.dwell <= -12 && A.forced) { A.forced = false; A.dwell = 2; }
+        let diff = A.target.f - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.g.rotation.y += diff * Math.min(1, dt * 5);
+      } else {
+        const wp = A.path[0]; tmp.subVectors(wp, r.g.position); tmp.y = 0; const d = tmp.length();
+        if (d < 0.05) {
+          A.path.shift();
+          if (!A.path.length) { A.mode = "dwell"; A.pose = A.target.pose; A.dwell = 6 + Math.random() * 8; if (A.after) { A.after(); A.after = null; } }
+        } else {
+          r.g.position.addScaledVector(tmp.normalize(), Math.min(d, 1.6 * dt));
+          let diff = Math.atan2(tmp.x, tmp.z) - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.g.rotation.y += diff * Math.min(1, dt * 10);
+        }
+      }
+      // pose
+      const k = Math.min(1, dt * 7);
+      let hy = 0.42, ll = 0, lr = 0, al = 0, ar = 0, az = 0.12, arz = -0.12, hx = 0, hyw = 0, bob = 0;
+      if (A.pose === "walk") { const s = Math.sin(t * 10 + a.id.length); ll = s * 0.7; lr = -s * 0.7; al = -s * 0.6; ar = s * 0.6; bob = Math.abs(Math.cos(t * 10)) * 0.05; }
+      else if (A.pose === "sit") { hy = 0.42 + (A.target.y || 0.15); ll = lr = -1.5; if (a.id === "blue") { al = -1.2 + Math.sin(t * 15) * 0.1; ar = -1.2 + Math.cos(t * 14) * 0.1; hx = 0.1; } else { al = ar = -0.4; hyw = Math.sin(t * 0.5) * 0.4; } }
+      else if (A.pose === "point") { ar = -2.3 + Math.sin(t * 3) * 0.15; arz = -0.25; hyw = Math.sin(t * 0.8) * 0.15; }
+      else if (A.pose === "reach") { al = ar = -1.4 + Math.sin(t * 2) * 0.1; hx = -0.1; }
+      else { hyw = Math.sin(t * 0.7 + a.id.length) * 0.25; al = Math.sin(t * 1.3) * 0.05; }
+      const B2 = A.state === "success" ? Math.abs(Math.sin(t * 6)) * 0.08 : 0;
+      r.hip.position.y += (hy + bob + B2 - r.hip.position.y) * k;
+      r.legL.rotation.x += (ll - r.legL.rotation.x) * k; r.legR.rotation.x += (lr - r.legR.rotation.x) * k;
+      r.armL.rotation.x += (al - r.armL.rotation.x) * k; r.armR.rotation.x += (ar - r.armR.rotation.x) * k;
+      r.armL.rotation.z += (az - r.armL.rotation.z) * k; r.armR.rotation.z += (arz - r.armR.rotation.z) * k;
+      r.headP.rotation.x += (hx - r.headP.rotation.x) * k; r.headP.rotation.y += (hyw - r.headP.rotation.y) * k;
+      // eyes
+      r.blinkT -= dt; const blink = r.blinkT < 0.12; if (r.blinkT < 0) r.blinkT = 2.5 + Math.random() * 3;
+      const key = A.state + (blink ? "b" : "");
+      if (key !== r.lastDrawn) { drawEyes(r.fc.getContext("2d"), 128, 72, A.state, blink); r.ft.needsUpdate = true; r.lastDrawn = key; }
+      r.ring.material.opacity = 0.25 + Math.sin(t * 2.5 + a.id.length) * 0.12;
+      if (A.sayT > 0) A.sayT -= dt;
+      A.load += ((A.state === "active" ? 80 : A.state === "research" ? 65 : A.state === "success" ? 40 : 18) - A.load) * dt * 0.3;
+    });
+
+    // props
+    codeT += dt; if (codeT > 0.6) { codeT = 0; drawCode(t * 2); }
+    if (wbProgress < 1) { wbProgress = Math.min(1, wbProgress + dt / 6); drawWB(); }
+    if (!reduce) {
+      wheel.rotation.z = t * 0.4;
+      mat.glowSoft.opacity = 0.4 + Math.sin(t * 2) * 0.15;
+      const open = ag.red.r.g.position.distanceTo(gate.position) < 2.2 || ag.yellow.r.g.position.distanceTo(gate.position) < 2.2;
+      flaps.forEach((f, i) => { const want = open ? (i ? -1.2 : 1.2) : 0; f.rotation.y += (want - f.rotation.y) * Math.min(1, dt * 4); });
+      kiosk.material.color.setHex(open ? 0x20b26b : 0x2f6bff);
+    }
+
+    // camera focus
+    if (focus) {
+      focus.t += dt; const p = ag[focus.id].r.g.position;
+      controls.target.lerp(tmp.set(p.x, 0.6, p.z), Math.min(1, dt * 3));
+      camera.zoom += (2.0 - camera.zoom) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
+      if (focus.t > 1.6) focus = null;
+    } else if (!entered && !reduce) {
+      const a = 0.6 + Math.sin(t * 0.15) * 0.35; camera.position.set(Math.sin(a) * 48, 34, Math.cos(a) * 48);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+
+    // overlays
+    const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+    const place = (e, v, dx, dy) => { tmp.copy(v).project(camera); const vis = Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; e.style.display = vis ? "" : "none"; if (vis) { e.style.left = ((tmp.x + 1) / 2 * w + (dx || 0)) + "px"; e.style.top = ((1 - tmp.y) / 2 * h + (dy || 0)) + "px"; } };
+    TAGS.forEach((d) => place(d.e, d.v));
+    AGENTS.forEach((a) => {
+      const A = ag[a.id], p = A.r.g.position;
+      const v = new THREE.Vector3(p.x, A.pose === "sit" ? 1.75 : 1.65, p.z);
+      place(aTags[a.id], v);
+      const s = saysEl[a.id];
+      if (A.sayT > 0 && A.say) { s.hidden = false; if (s.dataset.t !== A.say) { s.textContent = ""; if (A.state !== "success") s.append(el("i", "spin")); s.append(document.createTextNode(A.say)); s.dataset.t = A.say; } place(s, v, 0, -26); }
+      else s.hidden = true;
+    });
+
+    // side UI (4x/s)
+    uiT += dt;
+    if (uiT > 0.25) {
+      uiT = 0; let total = 0;
+      AGENTS.forEach((a) => {
+        const A = ag[a.id], u = ui[a.id];
+        u.dot.style.background = STATE_COLOR[A.state];
+        u.role.textContent = (A.mode === "walk" ? "Yurmoqda" : STATE_UZ[A.state]) + " · " + a.role;
+        const p = Math.round(A.load); u.pct.textContent = p + "%"; u.fill.style.width = p + "%"; total += p;
+      });
+      $("loadTotal").textContent = "o'rtacha " + Math.round(total / AGENTS.length) + "%";
+    }
+    requestAnimationFrame(tick);
+  }
+
+  renderBoard();
+  camera.position.set(Math.sin(0.6) * 48, 34, Math.cos(0.6) * 48);
+  camera.zoom = host.clientWidth < 600 ? 1.1 : 1.2; camera.updateProjectionMatrix();
+  // ambient activity in the log
+  const AMBIENT = [["green", "Xotira omboridan 3 ta eslatma o'qidi"], ["purple", "Kanban sinxronlandi"], ["red", "Tizim holati: hammasi joyida"], ["orange", "Doskadagi rejani yangiladi"], ["yellow", "Oxirgi natijani tekshirdi"], ["blue", "Telegram buyruqlarini kutmoqda"]];
+  let ambI = 0;
+  setInterval(() => { if (entered && !running) { const [id, txt] = AMBIENT[ambI++ % AMBIENT.length]; log(id, txt); } }, 6000);
+  tick();
+})();
+</script>
+
+</body>
+</html>
