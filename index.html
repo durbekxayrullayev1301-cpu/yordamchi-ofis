@@ -188,7 +188,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       <button class="on" data-view="office"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6v10H3z"/></svg>Ofis</button>
       <button data-view="kanban"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>Kanban devori</button>
     </nav>
-    <div class="sec"><span>Jamoa</span><span id="onlineCount">7 ta</span></div>
+    <div class="sec"><span>Jamoa</span><span id="onlineCount">8 ta</span></div>
     <div class="agents" id="agentList"></div>
     <div class="core">
       <div class="face" style="background:var(--c-blue)"><i></i></div>
@@ -234,7 +234,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
       <div class="row2"><span>Faol vazifa</span><b id="oTask">Yo'q</b></div>
       <div class="row2"><span>Vazifalar</span><b id="oCount">0</b></div>
       <div class="row2"><span>Bajarilgan</span><b id="oDone">0</b></div>
-      <div class="row2"><span>Faol agentlar</span><b id="oAgents">7/7</b></div>
+      <div class="row2"><span>Faol agentlar</span><b id="oAgents">8/8</b></div>
       <div class="prog"><i id="oProg" style="width:0%"></i></div>
     </div>
   </section>
@@ -291,6 +291,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     { id: "yellow", name: "Tekshiruvchi", role: "Sifat nazorati", color: "#f5b82e", hex: 0xf5b82e },
     { id: "red", name: "Kuzatuvchi", role: "Monitoring va ogohlantirish", color: "#ef4444", hex: 0xef4444 },
     { id: "teal", name: "Nusukchi", role: "Nusuk ishchisi · bron, QR, guruh", color: "#14b8a6", hex: 0x14b8a6, real: true },
+    { id: "indigo", name: "Hisobchi", role: "Buxgalteriya · kirim-chiqim, hisobot", color: "#6366f1", hex: 0x6366f1 },
   ];
   const STATE_UZ = { idle: "Kutmoqda", research: "Izlanmoqda", active: "Faol", error: "Xato", offline: "Oflayn", success: "Bajarildi" };
   const STATE_COLOR = { idle: "#9aa4ba", research: "#2f6bff", active: "#20b26b", error: "#e5484d", offline: "#c3c9d6", success: "#20b26b" };
@@ -525,6 +526,22 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   const lapScr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), screenM); lapScr.position.set(0, 0, 0.012); lap.add(lapScr);
   [-0.6, -0.45].forEach((x) => { const ph = add(RB(0.1, 0.19, 0.012, 0.01), mat.dark, x, 0.93, -0.25, desk2); ph.rotation.x = -0.3; add(B(0.08, 0.15, 0.002), new THREE.MeshBasicMaterial({ color: 0x14b8a6, toneMapped: false }), x, 0.93, -0.243, desk2).rotation.x = -0.3; });
   officeChair(1.6, 0.9, Math.PI);
+  // Hisobchi's desk: monitor with chart, calculator, ledger, file cabinet
+  const desk3 = grp(-5.2, 1.2);
+  add(RB(1.8, 0.08, 1.0, 0.03), mat.white, 0, 0.78, 0, desk3);
+  [-0.8, 0.8].forEach((x) => add(RB(0.06, 0.74, 0.9, 0.02), mat.metal, x, 0.38, 0, desk3));
+  { const [c0, t] = canvasTex(512, 300); const c = c0.getContext("2d");
+    c.fillStyle = "#0f1730"; c.fillRect(0, 0, 512, 300); c.fillStyle = "#c7d2fe"; c.font = "700 30px Inter, sans-serif"; c.fillText("Balans", 24, 44);
+    [70, 120, 95, 160, 140, 200].forEach((h, i) => { c.fillStyle = i % 2 ? "#6366f1" : "#818cf8"; c.fillRect(34 + i * 76, 270 - h, 48, h); });
+    add(RB(0.07, 0.3, 0.07, 0.02), mat.metal, 0.1, 0.97, -0.3, desk3);
+    const mon = add(RB(0.86, 0.52, 0.04, 0.02), mat.dark, 0.1, 1.33, -0.3, desk3);
+    const ms = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.46), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); ms.position.set(0, 0, 0.022); mon.add(ms); }
+  const calc = add(RB(0.24, 0.03, 0.32, 0.01), mat.dark, -0.55, 0.835, 0.12, desk3); calc.rotation.y = 0.2;
+  add(B(0.18, 0.005, 0.07), new THREE.MeshBasicMaterial({ color: 0xa5b4fc, toneMapped: false }), -0.535, 0.852, 0.02, desk3).rotation.y = 0.2;
+  add(RB(0.36, 0.04, 0.48, 0.01), new THREE.MeshStandardMaterial({ color: 0x4338ca, roughness: 0.6 }), 0.6, 0.84, 0.12, desk3).rotation.y = -0.15;
+  add(RB(0.5, 0.9, 0.55, 0.03), mat.steel, -1.25, 0.45, -0.1, desk3);
+  [0.25, 0.55].forEach((y) => add(B(0.2, 0.03, 0.02), mat.dark, -1.25, y, 0.18, desk3));
+  officeChair(-5.2, 2.1, Math.PI);
 
   // ---- Vault ----
   const vault = grp(-7.6, -4.7);
@@ -722,6 +739,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     hub: st(-0.4, -1.5, -1.4, -1.5, "stand"),
     screen: st(6.9, -4.6, 7.9, -5.8, "stand"),
     nusuk: { p: [1.6, 0.9], f: Math.PI, pose: "sit", y: 0.6 },
+    hisob: { p: [-5.2, 2.1], f: Math.PI, pose: "sit", y: 0.6 },
   };
   SEATS.forEach((s, i) => { ST["c" + i] = s; });
   const ROUTES = {
@@ -732,8 +750,9 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     yellow: ["c3", "kanban2", "screen", "gate"],
     red: ["lounge", "gateIn", "c6", "lounge"],
     teal: ["nusuk", "shelf", "nusuk", "hub"],
+    indigo: ["hisob", "vault", "hisob", "board"],
   };
-  const DEFAULT_STATE = { blue: "active", orange: "active", green: "research", purple: "active", yellow: "idle", red: "idle", teal: "active" };
+  const DEFAULT_STATE = { blue: "active", orange: "active", green: "research", purple: "active", yellow: "idle", red: "idle", teal: "active", indigo: "active" };
 
   // walking: through the door gap, and around the council table
   const D0 = new THREE.Vector3(3.2, 0, -0.7), D1 = new THREE.Vector3(4.7, 0, -0.7);
@@ -772,6 +791,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   const TAGS = [
     { t: "Ish stoli 01", s: "Faol: hisoblash", c: "#2f6bff", p: [-2.6, 2.1, 1.0] },
     { t: "Nusuk stoli", s: "Bron, QR, guruhlash", c: "#14b8a6", p: [1.6, 1.8, -0.2] },
+    { t: "Hisobchi stoli", s: "Kirim-chiqim, hisobot", c: "#6366f1", p: [-5.2, 2.0, 1.0] },
     { t: "Xotira ombori", s: "Maxfiy saqlash", c: "#20b26b", p: [-7.6, 2.75, -4.7] },
     { t: "Bilimlar javoni", s: "Ko'nikmalar", c: "#20b26b", p: [-5.4, 2.85, -5.5] },
     { t: "Doska", s: "Reja va arxitektura", c: "#ff8a2b", p: [-3.4, 2.75, -4.3] },
@@ -801,7 +821,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
     running = task; $("oTask").textContent = goal.slice(0, 22) + (goal.length > 22 ? "..." : "");
     log("blue", "Vazifa qabul qilindi: " + goal);
     setState("blue", "active"); say("blue", "Vazifa qabul qilindi", 4);
-    const SEATMAP = { blue: "c0", orange: "c1", green: "c2", purple: "c3", yellow: "c5", red: "c6", teal: "c4" };
+    const SEATMAP = { blue: "c0", orange: "c1", green: "c2", purple: "c3", yellow: "c5", red: "c6", teal: "c4", indigo: "c7" };
     const steps = [
       [900, () => { AGENTS.forEach((a) => sendTo(a.id, SEATMAP[a.id], () => setState(a.id, "idle"))); agendaStep = 0; log("blue", "Jamoani majlis zaliga chaqirdi"); say("blue", "Majlisga yig'ilamiz", 5); }],
       [8500, () => { agendaStep = 1; setState("blue", "active"); say("blue", "Vazifalarni taqsimlayman", 4); log("blue", "Majlis: maqsad aniqlandi, vazifalar taqsimlanmoqda"); }],
@@ -980,7 +1000,7 @@ h3.ph { margin: 0; font: 700 13px var(--display); display: flex; justify-content
   renderBoard();
   camera.zoom = 1; camera.updateProjectionMatrix();
   // ambient activity in the log
-  const AMBIENT = [["green", "Xotira omboridan 3 ta eslatma o'qidi"], ["purple", "Kanban sinxronlandi"], ["red", "Tizim holati: hammasi joyida"], ["orange", "Doskadagi rejani yangiladi"], ["yellow", "Oxirgi natijani tekshirdi"], ["blue", "Telegram buyruqlarini kutmoqda"], ["teal", "Nusuk: bronlar ro'yxatini tekshirdi"]];
+  const AMBIENT = [["green", "Xotira omboridan 3 ta eslatma o'qidi"], ["purple", "Kanban sinxronlandi"], ["red", "Tizim holati: hammasi joyida"], ["orange", "Doskadagi rejani yangiladi"], ["yellow", "Oxirgi natijani tekshirdi"], ["blue", "Telegram buyruqlarini kutmoqda"], ["teal", "Nusuk: bronlar ro'yxatini tekshirdi"], ["indigo", "Hisobchi: kunlik kirim-chiqimni yopdi"]];
   let ambI = 0;
   setInterval(() => { if (entered && !running) { const [id, txt] = AMBIENT[ambI++ % AMBIENT.length]; log(id, txt); } }, 6000);
   tick();
